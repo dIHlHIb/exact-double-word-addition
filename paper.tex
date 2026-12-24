@@ -1,0 +1,350 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{amsmath,amsfonts}
+\setlength{\textwidth}{156mm}
+\setlength{\textheight}{239mm}
+\setlength{\oddsidemargin}{1.6mm}
+\setlength{\topmargin}{-10mm}
+\setlength{\headheight}{14pt}
+\setlength{\headsep}{14pt}
+\setlength{\footskip}{24pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\pagestyle{myheadings}
+\raggedbottom
+\ifdefined\pdfinfoomitdate \pdfinfoomitdate=1\fi
+\ifdefined\pdfsuppressptexinfo \pdfsuppressptexinfo=15\fi
+\ifdefined\pdftrailerid \pdftrailerid{}\fi
+\newcommand{\RN}{\operatorname{RN}}
+\newcommand{\Fast}{\operatorname{FastTwoSum}}
+\newcommand{\Two}{\operatorname{TwoSum}}
+\newcommand{\Prod}{\operatorname{TwoProd}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\done}{\unskip\nobreak\hfill$\square$}
+\newcommand{\para}[1]{\par\smallskip\textbf{#1.}\enspace}
+\newcommand{\review}[1]{\par\smallskip{\small\textbf{Authorship and review.}
+AI systems were used extensively to produce the proofs, programs and text. #1
+No human expert or journal has reviewed this work.\par}}
+\newcommand{\heading}[2]{%
+\markright{\footnotesize dIHlHIb\hfill #1\hfill}%
+{\raggedright\LARGE\bfseries #2\par}\smallskip
+{\large dIHlHIb}\hfill December 2026\par
+\smallskip\hrule\medskip}
+\newcommand{\fma}{\operatorname{FMA}}
+\newcommand{\ufp}{\operatorname{ufp}}
+\pdfinfo{/Title (A closed form and unique maximizer for the error of sloppy double-word addition) /Author (dIHlHIb)}
+\begin{document}
+\heading{Sloppy double-word addition}{A closed form and unique maximizer for\\ the error of sloppy double-word addition}
+
+\textbf{Abstract.} Normalized sloppy double-word addition is known to
+have absolute error at most $3u^2(|X|+|Y|)$. Kairn \cite{k} proves this
+in Rocq and reports largest observed values at small precisions. For
+like signs the constant 3 was known earlier \cite{g} and is
+asymptotically optimal \cite{l}. We add the exact maximum at each finite
+precision. For binary precision $p\ge3$, $u=2^{-p}$, unbounded exponents
+and nearest-even rounding, we prove that the maximum of the error
+divided by $u^2(|X|+|Y|)$ is
+\[
+ \frac{3-4u}{1+6u-3u^2+4u^3}.
+\]
+We identify all attaining inputs. They have like signs and are unique
+up to exchange, simultaneous sign reversal and common binary scaling.
+The difference from 3 is about $22u$ and has no practical effect at $p=53$.
+
+\section{Prior work and scope}
+Kairn's \texttt{AddFast22.v} \cite{k} treats this same algorithm and
+denominator for $p\ge2$, including gradual underflow. Its theorem gives
+the constant 3 and its proof yields $(3+4u)/(1+u)^2$ before relaxation.
+The header gives these largest observed coefficients. At $p=7$ the
+search was restricted.
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\hline
+$p$ & 2 & 3 & 4 & 5 & 6 & 7\\\hline
+Kairn & 1.03 & 1.46 & 2.02 & 2.43 & 2.69 & 2.84\\
+Theorem 1 & --- & 1.46 & 2.02 & 2.43 & 2.69 & 2.84\\\hline
+\end{tabular}
+\end{center}
+The agreement is to the displayed precision. Our contribution is
+the closed form, its proof and the equality cases.
+
+For nonnegative inputs Graillat et al. \cite[Theorem 4.1]{g} give
+$3u^2$ for \texttt{SumNonNeg} within their range conditions.
+Lef\`evre et al. \cite[Algorithm 5]{l} show asymptotic optimality.
+Their example gives $u^2(3-8u)/(1+10u-5u^2-8u^3)$.
+The third-order coefficient changes from $-38$ to $-22$ at the
+maximum.
+
+Jolde\c{s} et al. \cite{j} discuss cancellation. Yang et al.
+\cite[Proposition 4.1]{r} bound the same quotient as here, and for
+normalized inputs their bound is $u^2(3+u)/(1-u)$. For opposite signs
+and a smaller-to-larger high-word magnitude ratio at most $1/2$ their
+Theorem 3.4 gives $4u^2+O(u^3)$ relative to the exact sum, with an
+example close to $3u^2$. The 2024 version stated $3u^2+O(u^3)$
+there. Stloukal and J\'ez\'equel \cite[Proposition 3.1]{s} give
+$(3u^2+O(u^3))(|X|+|Y|)$. Their Theorem 4.5 treats overlapping inputs.
+
+\review{An independent AI reviewer re-derived the proof, and a second AI
+check repeated the search at $p=3,\ldots,6$ with its own program.}
+\newpage
+\section{Arithmetic and statement}
+The format consists of zero and signed $M_02^e$ with integer $e,M_0$
+and $2^{p-1}\le M_0<2^p$. Let $\RN$ round to nearest with even
+significand on ties. Take four format numbers with
+\[
+ X=x+a,\quad Y=y+b,\quad \RN(X)=x,\quad \RN(Y)=y,\quad
+ M=|X|+|Y|>0 .
+\]
+The two sums defining $X,Y$ are real. For \texttt{SloppyDWPlusDW} use
+\begin{equation}\label{add}
+\begin{aligned}
+ (s,r)&=\Two(x,y), &v&=\RN(a+b),\\
+ w&=\RN(r+v), &(z,f)&=\Fast(s,w),\qquad Z=z+f.
+\end{aligned}
+\end{equation}
+Here $\Two$ returns $s=\RN(x+y)$ and $r=x+y-s$ exactly.
+One implementation orders $x,y$ by decreasing magnitude and uses
+$\Fast$. On inputs $c,d$ this transformation computes
+$h=\RN(c+d)$ and returns $(h,\RN(d-\RN(h-c)))$.
+The output value $Z$ is an exact sum.
+
+\para{Theorem 1}
+For every $p\ge3$, $u=2^{-p}$ and unbounded exponents, the maximum
+of $|Z-X-Y|/(Mu^2)$ in \eqref{add} is
+\[
+ C=\frac{3-4u}{1+6u-3u^2+4u^3}.
+\]
+Up to exchanging the inputs, reversing both signs and multiplying all
+words by a common power of two, the unique maximizing tuple is
+\begin{equation}\label{winner}
+ (x,a)=(1+2u,-u+u^2),\qquad (y,b)=(5u,-4u^2+4u^3).
+\end{equation}
+The same maximum holds for like signs, where $M=|X+Y|$.
+
+\para{Attainment}
+The low words in \eqref{winner} have magnitudes strictly below their
+respective half-gaps $u$ and $4u^2$. They are representable since
+$1-u$ is a format number. We obtain
+\[
+ s=1+8u,\quad r=-u,\quad a+b=-u-3u^2+4u^3,\quad v=-u-2u^2 .
+\]
+Indeed the high sum is a tie, and the magnitude of the low sum falls
+strictly between $u+u^2$ and $u+3u^2$. The next tie gives $w=-2u$.
+Thus $Z=1+6u$, $M=1+6u-3u^2+4u^3$ and the error is $(3-4u)u^2$.
+This calculation includes $p=3$, where $s=2$.
+\newpage
+\section{Restricting a possible maximizer}
+By the stated symmetries take $1\le x<2$, $|y|\le x$. Write $B$ for
+the largest power of two at most $|y|$, or zero if $y=0$. The spacing
+on $[B,2B)$ for $B>0$ is $2Bu$. Hence $|a|\le u$, $|b|\le Bu\le u$.
+Also $M\ge1-u/2$ by the smaller gap just below one.
+We have $|r|\le2u$, $|v|\le2u$ and $|w|\le4u$.
+
+\para{Lemma 2}
+The final $\Fast$ is error-free for every input considered here.
+
+\textit{Proof.}
+We use the standard error-free sum property for $|s|\ge|w|$
+\cite{j}. This covers $|s|\ge1/2$. Otherwise $y<0$ and
+$|x+y|<1/2$, so $|y|\ge x/2$ and Sterbenz's lemma gives $r=0$.
+Thus $w=v$ and $s$ is a multiple of $u$ since $|y|\ge1/2$.
+Suppose $0<|s|<|w|$. Then $|s|=u$ and $u<|w|\le2u$.
+Opposite signs give an exact sum by Sterbenz. For like signs,
+$z$ has magnitude in $[2u,3u]$ on the $4u^2$ grid. Thus $z-s$ is
+exact on that grid through $2u$. The remaining difference is a
+multiple of $2u^2$ of magnitude at most $2u^2$ and is exact.
+A zero first argument is immediate.\done
+
+Define $g=u^2$, and measure the two remaining rounding errors by
+\[
+ V=|v-(a+b)|/g\le1,\qquad W=|w-(r+v)|/g\le2 .
+\]
+The total error in units of $g$ is at most $V+W$. We call an input
+competitive when its coefficient is at least $C$.
+
+\para{Lemma 3}
+For $p\ge4$ a competitive input satisfies
+\[
+ x+|y|<1+10u,\quad |r|\le u,\quad |b|\le8g,\quad |r+v|>2u .
+\]
+
+\textit{Proof.}
+Since $M\le3/C$, $x+|y|\le3/C+2u<1+10u$. The strict inequality
+reduces to $2-23u-12u^2>0$. Hence $x+y<2$ and $B\le8u$.
+If $M<1$, then $x=1$, $a<0$, $|a|\le u/2$ and $|a+b|\le u$.
+This gives $V+W\le1.5<C(1-u/2)$. Otherwise $CM\ge C>2$, so $W>1$
+and $|r+v|>2u$.\done
+\newpage
+\section{All precisions from four bits}
+For a competitive input, $|v|>u$ by Lemma 3. Since $|a|\le u$ and
+$|b|\le8g\le u/2$, the three quantities $a,b,r$ have a common sign.
+The midpoint just above $u$ rounds down in magnitude. It follows that
+$|a+b|>u+g$ and $|b|>g$. Write
+\[
+ |a|=u-ng,\qquad |b|=\beta g,\qquad |v|=u+2jg,\qquad D=B/u .
+\]
+Here $n$ is a nonnegative integer because $|a|>u-8g\ge u/2$,
+and $j$ is a positive integer. Also $1<\beta\le D\le8$, with
+$D\in\{2,4,8\}$. Rounding at most $u+Dg$ gives $2j\le D$.
+
+\para{The high sum must tie}
+We have $u-2jg<|r|\le u$. Both $x,y$ are multiples of $2Dg$,
+as is $s$ since rounding preserves a power-of-two grid. Also
+$u/(2Dg)=2^{p-1}/D$ is an integer. The only possible magnitude
+is $|r|=u$. Hence $x+y>1$ and $|y|$ is an odd multiple of $u$.
+If $D=2$, then $j=1$ and $|a+b|\le u+2g$. Rounding $r+v$ reduces
+its magnitude by $2g$, while the first rounding cannot reduce its
+magnitude. Their combined error is at most $2g<Cg\le CMg$.
+Thus $D\in\{4,8\}$ and $|y|\in\{5u,7u,9u\}$.
+
+\para{The low sum must approach a midpoint}
+If $j$ is even the second addition is exact. For $j=1$ it rounds
+down in magnitude to $2u$. A total error above $2g$ then requires
+$2<\beta-n<3$. The upper tie would round $|v|$ to $u+4g$.
+Since $\beta>2$ is a multiple of $4u$, we have $\beta-n\le3-4u$.
+For $j=3$ the second addition rounds up in magnitude to $2u+8g$.
+Here $5<\beta-n<6$, excluding the lower tie, and $\beta$ is a
+multiple of $8u$. Thus $\beta-n\ge5+8u$. In both cases the total
+error is at most $(3-4u)g$.
+
+\para{The denominator forces equality}
+For $y<0$, $x+y>1$ gives $x\ge1+6u$, hence $M\ge1+9u$.
+For $y>0$ with $x+y\ge1+9u$ we have $M\ge1+7u$.
+At $x+y=1+5u$, $x=1,y=5u$ and $r=u$, giving $M\ge1+6u$.
+Each bound is too large. At $x+y=1+7u$ we have $r=-u$.
+Then $x=1$ is impossible since $a<-u/2$. Thus
+$x=1+2u,y=5u,j=1$, and $M=1+6u-(\beta-n)g$.
+Since $E/(1+6u-Eg)$ increases with $E=\beta-n$, equality needs $E=3-4u$. Since the high word $x$ is odd
+in units $2u$, $n\ge1$. Since $\beta\le4$, $n\le1+4u<2$.
+This gives exactly \eqref{winner}.
+\newpage
+\section{The three-bit endpoint}
+\small
+Here $u=1/8$, $g=1/64$ and $C=320/219$. Use capitals
+$A=|a+b|/g,\ P=|v|/g,\ Q=|r|/g$ for this section only.
+We have $P,Q\le16$ and $M\ge15/16$.
+In particular, an error of at most $1.25g$ is insufficient.
+
+\para{Case $P\le8$}
+If $x+y>2$, then $|y|>1/4$ since $x\le7/4$.
+Thus $r$ is a multiple of $4g$. When $P=8$ this makes $r+v$
+exact through $24g$, so $W=0$. For $P<8$ we have $V\le1/2$.
+In either case $V+W\le2.5<C(2-2u)<CM$.
+
+If $x+y\le2$, then $Q\le8$ and $W\le1$. When $P=8$ and
+$|y|\ge u$, $r$ is a multiple of $2g$ and $W=0$. When $P=8$ and
+$|y|<u$, $|b|\le g/2$, so $V\le1/2$ by comparison with $a$.
+For $P<8$ the same error bound follows from the spacing.
+Thus a competitor has $M\le1.5/C<1.027$ and $V>1/4$.
+This forces $x=1$ and $|y|<u$, since $|X|\ge15/16$
+and at $|y|\ge u$ we have $|Y|\ge u(1-u)$.
+Also $|b|>g/4$ implies $|y|\ge1/16$. Hence $a<0$,
+as $1+(1-u)/16>1.027$. We now have $|a|\le4g$ and
+$|b|\le g/2$, giving $P\le4$ by even rounding. Since
+$1+y$ lies in $(7/8,9/8)$, we have $Q\le8$, for $y>0$
+the residual is positive and for $y<0$ its magnitude is at most $4g$.
+For $y>0$, if $v>0$ then $P\le1/2$, and otherwise $v$ opposes $r$.
+Thus $|r+v|\le8.5g$, with rounding error at most $g/2$.
+This also excludes competition.
+
+\para{Case $P>8$}
+Then $A>9$, the lows have like signs, and $|b|>g$ forces $B\ge1/4$.
+Thus $Q$ is a multiple of four. We have $P\in\{10,12,14,16\}$.
+For $12$ or $16$ the second sum is exact. At $14$ both lows exceed
+$5g$ in magnitude and $B=1$, so $M\ge2-2u$. Both lows are on the
+$g$ grid and $13<A<15$ by even rounding. Hence $A=14$ and
+$V+W\le2<CM$.
+\para{The remaining value $P=10$}
+Here $9<A<11$. In fact $A\le10.5$ since for $A>10$ each low
+exceeds $2g$ and both are on the $g/2$ grid. The case $Q=12$ cannot
+occur. It requires $x+y>2$ and $B=1/4$ because for $B\ge1/2$ the
+residual is on the $8g$ grid. Then $x=7/4$ and normalization gives
+$|a|\le7g$, $|b|\le2g$, contrary to $A>9$.
+
+The second rounding must be inexact since $V\le1$. Hence
+$|r+v|>16g$ and $r,v$ have the same sign. Only $Q=8$ or $16$
+remains. In each, $Q+10$ rounds down by two in $g$ units. Thus the
+absolute error is $(A-8)g\le2.5g$. This excludes $x+y>2$
+because $M>2-2u$. We must have $Q=8$ and $1<x+y<2$.
+
+The tie implies $|y|$ is an odd multiple of $u$. With $B=1/4$
+one would have $|b|\le2g$, hence $|a|>7g$ and $|a|=8g$.
+Such an $x$ has even significand. The only possible $|y|$ in this
+binade at a tie is $3u$. For $y=3u$ with even $x$ the residual
+is negative, so $a=-8g$ and $x=3/2$. For $y=-3u$ the residual
+is positive, requiring $x=3/2$ since $x+y>1$. In either case
+$A\le10$, $M\ge 3/2+3/8-10g$ and $2g<CMg$.
+
+Thus $|y|\ge5u$. Negative $y$ gives $x>1+|y|$, so
+$M>1+2|y|-2u\ge2$. For $y>0$ the smallest possible high sum is
+$1+5u$. Its residual is positive, so $M>1+5u+9g>2.5/C$.
+Every other high sum is at least $1+7u$. Thus
+\[
+ M\ge 1+7u-10.5g=2.5/C.
+\]
+Equality needs $x+y=1+7u$ and $A=10.5$ with both lows negative.
+If $x=1$ their magnitudes are at most $4g$ each. Hence $x=1+2u$
+and $y=5u$. Then $|a|\le7g$ and $|b|\le4g$, forcing $|a|=7g$
+by the $g$ grid above $4g$. It follows that $|b|=3.5g$.
+These are exactly the words of \eqref{winner}, completing Theorem 1.\done
+\newpage
+\normalsize
+\section{Checks and limits}
+At $p=53$, the inputs and computed output of \eqref{winner} are
+\begin{center}
+\begin{tabular}{c@{\quad}ll}\hline
+Pair & High & Low\\\hline
+$X$ &\texttt{0x1.0000000000001p+0}&\texttt{-0x1.fffffffffffffp-54}\\
+$Y$ &\texttt{0x1.4000000000000p-51}&\texttt{-0x1.fffffffffffffp-105}\\
+$Z$ &\texttt{0x1.0000000000003p+0}&\texttt{0x0p+0}\\\hline
+\end{tabular}
+\end{center}
+The exact coefficient is approximately $2.999999999999998$.
+The example of \cite{l} gives approximately $2.999999999999996$.
+The comparison uses the real value of each pair.
+
+As a separate check, \texttt{check.py} enumerates 116,440 three-bit
+tuples with $1\le x<2$, $1/16\le|y|\le x$ and both lows larger
+than $g/4$ in magnitude. This covers every possible maximizer.
+Indeed if either low is smaller or equal then $V\le1/4$ and $P\le8$.
+For $x+y\le2$ this gives an error at most $1.25g$. Otherwise
+$M>2-2u$ suffices. The remaining lows imply $B\ge1/16$.
+For $p=4,\ldots,8$ the integer check in \texttt{native.c}
+enumerates a superset of possible maximizers satisfying
+$|v|>u$ and like-signed lows. It finds a single representative at
+each precision. The proof does not rely on these counts.
+
+\subsection*{Limits}
+The order \eqref{add} and normalization matter. Each step must agree
+with the unbounded model. Opposite signs preclude a general $Cu^2$
+bound relative to $|X+Y|$. At $p=2$, the tuple $(1,1/8,3/16,3/128)$
+gives $176/171$, exceeding the extrapolated $16/19$.
+Ties to even are essential. With ties away, take
+$(1+2u,-u,3u,-u^2)$. Both pairs are normalized for that rule.
+Then $r=-u$, $v=-u-2u^2$ and $w=-2u-4u^2$ give coefficient
+$3/(1+4u-u^2)>C$.
+
+\begin{thebibliography}{9}
+\footnotesize\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{k} Kairn. \texttt{proofs/theories/AddFast22.v}.
+\texttt{github.com/danielepanozzo/kairn}, commit \texttt{d7e08089},
+19 November 2026.
+\bibitem{g} S. Graillat, C. Lauter, P. T. P. Tang, N. Yamanaka and S. Oishi.
+Efficient calculations of faithfully rounded $l_2$-norms of $n$-vectors.
+\emph{ACM Trans. Math. Softw.} 41(4), 2015. doi:10.1145/2699469.
+\bibitem{l} V. Lef\`evre, N. Louvet, J.-M. Muller, J. Picot and L. Rideau.
+Accurate calculation of Euclidean norms using double-word arithmetic.
+\emph{ACM Trans. Math. Softw.} 49(1), 2023. doi:10.1145/3568672.
+\bibitem{j} M. Jolde\c{s}, J.-M. Muller and V. Popescu.
+Tight and rigorous error bounds for basic building blocks of double-word
+arithmetic. \emph{ACM Trans. Math. Softw.} 44(2), 2017. doi:10.1145/3121432.
+\bibitem{r} Y. Yang, X. Lyu, S. He, X. Lu, J. Qi and Z. Li.
+Robustness of double-word addition algorithms under overlapping inputs.
+Preprint, 2026. doi:10.21203/rs.3.rs-10838188/v1.
+2024 version: arXiv:2404.05948.
+\bibitem{s} F. Stloukal and F. J\'ez\'equel. Lord of the Precision, the Two Floats:
+Double-Word Arithmetic for Complex Numbers. arXiv:2611.08371v1, 2026.
+\end{thebibliography}
+\end{document}
