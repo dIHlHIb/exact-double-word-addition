@@ -1,6 +1,6 @@
 # A closed form and unique maximizer for the error of sloppy double-word addition
 
-[Paper](paper.pdf) · [LaTeX source](paper.tex) · [Binary64 inputs](vectors.csv)
+[Paper](paper.pdf) · [LaTeX source](paper.tex) · [Binary64 inputs](vectors.csv) · [Lean guide](STATUS.md)
 
 The bound 3u²(|X|+|Y|) for this algorithm is not new. It was published and machine-proved before this note, and for inputs of like signs the constant 3 was already known to be asymptotically optimal. This note adds three things only: a closed formula for the exact maximum at every precision p ≥ 3, a proof, and the fact that one input pair attains it, up to symmetry. The formula lies below 3 by about 22u, which has no practical effect at binary64 precision.
 
@@ -19,7 +19,7 @@ For nonnegative inputs [Graillat et al., Theorem 4.1](https://doi.org/10.1145/26
 
 ## Finite maximum
 
-Use precision p ≥ 3, u = 2⁻ᵖ, binary nearest-even and unbounded exponents. Each pair must have its exact sum rounded to its high word. Let X and Y be the two real input values with |X|+|Y| positive. Let Z be the real sum of the output words from equation (1) of the paper. The exact maximum of the absolute error divided by |X|+|Y| is
+Use precision p ≥ 3, u = 2⁻ᵖ, binary nearest-even and unbounded exponents. Each input consists of two format numbers. Its exact sum must round to its high word. Let X and Y be the two real input values with |X|+|Y| positive. Let Z be the real sum of the output words from equation (1) of the paper. The exact maximum of the absolute error divided by |X|+|Y| is
 
     u² (3 − 4u) / (1 + 6u − 3u² + 4u³).
 
@@ -29,6 +29,22 @@ The coefficient of u³ in the expansion is −22. Every maximizer is obtained by
     (y,b) = (5u, −4u² + 4u³).
 
 Both values are positive. The same maximum holds for relative error with like signs. The three-bit endpoint has an analytic proof in Section 5.
+
+## Lean proof of Theorem 1
+
+[Addition.maximum](lean/Main.lean) proves the bound for **every** p ≥ 3 and characterizes equality in both directions. [Addition.witness](lean/Addition.lean) proves that the displayed operands are normalized and produce the claimed error and output. [Checks.lean](lean/Checks.lean) verifies positivity of the denominators, attainment by positive operands in the specified range and the like-sign specialization.
+
+The proof counts integer multiples of a power of two. The largest high-word magnitude fixes the scale, and the tick can be arbitrarily fine. [The statement guide](STATUS.md) explains how this covers unbounded exponents, how ties are broken and how to recover the two fractions used here and in the paper.
+
+With Lean 4.19.0 and its bundled Std installed, run the following in the package directory. This check is separate from the C and Python experiments.
+
+```sh
+sh check.sh
+```
+
+The script uses `lean` on PATH. To choose an installed executable, set `LEAN` to its absolute path. A POSIX shell, the usual shell utilities including `mktemp`, and a writable package directory are required. It rebuilds in a fresh directory, prints the axiom reports and three numerical examples, then removes the build files. A successful run ends with `Lean checks passed.` No mathlib or external solver is needed.
+
+The proof relies on the Lean kernel and standard library, with `propext`, `Classical.choice` and `Quot.sound` for the main theorem. The reader still has to check the interpretation of the integer units and the match to equation (1). The numerical tests do not enter the proof. The formalization does not verify a hardware implementation, finite exponent limits, other tie rules, the asymptotic expansion or comparisons with prior work.
 
 ## Reproduction
 
@@ -49,6 +65,6 @@ At p = 2, the tuple (1,1/8,3/16,3/128) gives 176/171, above the extrapolated 16/
 
 ## Authorship, review and license
 
-Author dIHlHIb. AI systems were used extensively to produce the proofs, programs and text. An independent AI reviewer re-derived the proof, and a second AI check repeated the search at p = 3 to 6 with its own program. No human expert or journal has reviewed this work.
+Author dIHlHIb. AI systems were used extensively to produce the proofs, programs and text. An independent AI reviewer re-derived the proof, and a second AI check repeated the search at p = 3 to 6 with its own program. A further independent AI review compared the Lean statement with the paper and repeated the three- and four-bit searches. No human expert or journal has reviewed this work.
 
 [License](LICENSE) covers the code under MIT and the paper and prose under CC BY 4.0. [Citation metadata](CITATION.cff).
